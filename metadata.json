@@ -1,6 +1,8 @@
 {
-  "name": "QuizKit",
-  "description": "iOS-first AI quiz platform for teachers and students with PDF and PowerPoint quiz generation, timed quizzes, AI semantic grading, and class analytics.",
+  "name": "QUIZLY",
+  "description": "AI quiz platform for teachers and students with PDF and PowerPoint quiz generation, timed quizzes, AI semantic grading, and class analytics.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
