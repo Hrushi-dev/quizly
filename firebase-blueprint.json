@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Authenticated QuizKit user profile storing role (teacher or student) and identity metadata.",
+      "description": "Authenticated QUIZLY user profile storing role (teacher or student) and identity metadata.",
       "type": "object",
       "properties": {
         "uid": {
@@ -31,11 +31,13 @@
         },
         "createdAt": {
           "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
         }
       },
       "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
@@ -45,12 +47,6 @@
       "description": "AI-generated and teacher-curated quiz with settings, join code, and up to 30 questions.",
       "type": "object",
       "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
         "teacherId": {
           "type": "string",
           "minLength": 1,
@@ -106,15 +102,16 @@
         },
         "createdAt": {
           "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
         }
       },
       "required": [
-        "id",
         "teacherId",
         "teacherName",
         "title",
@@ -165,11 +162,13 @@
         },
         "createdAt": {
           "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
         }
       },
       "required": ["code", "quizId", "teacherId", "title", "isActive", "createdAt", "updatedAt"]
@@ -179,12 +178,6 @@
       "description": "Immutable record of a student's completed quiz submission with scores and AI feedback.",
       "type": "object",
       "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
         "quizId": {
           "type": "string",
           "minLength": 1,
@@ -245,11 +238,11 @@
         },
         "submittedAt": {
           "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()"
         }
       },
       "required": [
-        "id",
         "quizId",
         "quizTitle",
         "joinCode",

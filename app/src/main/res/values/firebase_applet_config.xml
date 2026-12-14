@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-quizly-d0a944d8-4246-4fc7-9617-81fb6531c847</string>
+    <string name="recaptcha_site_key" translatable="false">6LfBoEcuAAAAAKM0pqXtOpAAuhaHODpI3p9S_tIq</string>
+</resources>

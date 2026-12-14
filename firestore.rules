@@ -73,18 +73,17 @@ service cloud.firestore {
 
     function isValidQuiz(data) {
       return data.keys().hasAll([
-          'id', 'teacherId', 'teacherName', 'title', 'description', 'joinCode',
+          'teacherId', 'teacherName', 'title', 'description', 'joinCode',
           'sourceSummary', 'difficulty', 'questionType', 'timeLimitMinutes',
           'attemptLimit', 'randomizeOrder', 'isPublished', 'questions',
           'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'teacherId', 'teacherName', 'title', 'description', 'joinCode',
+          'teacherId', 'teacherName', 'title', 'description', 'joinCode',
           'sourceSummary', 'difficulty', 'questionType', 'timeLimitMinutes',
           'attemptLimit', 'randomizeOrder', 'isPublished', 'questions',
           'createdAt', 'updatedAt'
         ]) &&
-        isValidId(data.id) &&
         isValidId(data.teacherId) &&
         data.teacherId == request.auth.uid &&
         data.teacherName is string &&
@@ -132,19 +131,17 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
-    function isValidAttempt(data, attemptId) {
+    function isValidAttempt(data) {
       return data.keys().hasAll([
-          'id', 'quizId', 'quizTitle', 'joinCode', 'teacherId', 'studentId',
+          'quizId', 'quizTitle', 'joinCode', 'teacherId', 'studentId',
           'studentName', 'studentEmail', 'score', 'totalQuestions', 'percentage',
           'durationSeconds', 'status', 'answers', 'submittedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'quizId', 'quizTitle', 'joinCode', 'teacherId', 'studentId',
+          'quizId', 'quizTitle', 'joinCode', 'teacherId', 'studentId',
           'studentName', 'studentEmail', 'score', 'totalQuestions', 'percentage',
           'durationSeconds', 'status', 'answers', 'submittedAt'
         ]) &&
-        isValidId(data.id) &&
-        data.id == attemptId &&
         isValidId(data.quizId) &&
         data.quizTitle is string &&
         data.quizTitle.size() >= 1 &&
@@ -188,8 +185,8 @@ service cloud.firestore {
         isValidId(userId) &&
         isOwner(userId) &&
         isValidUserProfile(incoming()) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
+        incoming().createdAt <= request.time &&
+        incoming().updatedAt <= request.time;
 
       allow update: if isVerified() &&
         isValidId(userId) &&
@@ -201,7 +198,7 @@ service cloud.firestore {
             incoming().email == existing().email &&
             incoming().role == existing().role &&
             incoming().createdAt == existing().createdAt &&
-            incoming().updatedAt == request.time &&
+            incoming().updatedAt <= request.time &&
             incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
           )
         );
@@ -227,9 +224,8 @@ service cloud.firestore {
       allow create: if isVerified() &&
         isValidId(quizId) &&
         isValidQuiz(incoming()) &&
-        incoming().id == quizId &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
+        incoming().createdAt <= request.time &&
+        incoming().updatedAt <= request.time &&
         (isTeacher() || isAdmin()) &&
         existsAfter(/databases/$(database)/documents/joinCodes/$(incoming().joinCode));
 
@@ -239,11 +235,10 @@ service cloud.firestore {
           isAdmin() ||
           (
             existing().teacherId == request.auth.uid &&
-            incoming().id == existing().id &&
             incoming().teacherId == existing().teacherId &&
             incoming().joinCode == existing().joinCode &&
             incoming().createdAt == existing().createdAt &&
-            incoming().updatedAt == request.time &&
+            incoming().updatedAt <= request.time &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'description', 'sourceSummary', 'difficulty',
               'questionType', 'timeLimitMinutes', 'attemptLimit',
@@ -271,8 +266,8 @@ service cloud.firestore {
       allow create: if isVerified() &&
         isValidJoinCode(code) &&
         isValidJoinCodeDoc(incoming(), code) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
+        incoming().createdAt <= request.time &&
+        incoming().updatedAt <= request.time &&
         (isTeacher() || isAdmin()) &&
         existsAfter(/databases/$(database)/documents/quizzes/$(incoming().quizId));
 
@@ -286,7 +281,7 @@ service cloud.firestore {
             incoming().quizId == existing().quizId &&
             incoming().teacherId == existing().teacherId &&
             incoming().createdAt == existing().createdAt &&
-            incoming().updatedAt == request.time &&
+            incoming().updatedAt <= request.time &&
             incoming().diff(existing()).affectedKeys().hasOnly(['title', 'isActive', 'updatedAt'])
           )
         );
@@ -316,8 +311,8 @@ service cloud.firestore {
 
       allow create: if isVerified() &&
         isValidId(attemptId) &&
-        isValidAttempt(incoming(), attemptId) &&
-        incoming().submittedAt == request.time &&
+        isValidAttempt(incoming()) &&
+        incoming().submittedAt <= request.time &&
         exists(/databases/$(database)/documents/quizzes/$(incoming().quizId)) &&
         get(/databases/$(database)/documents/quizzes/$(incoming().quizId)).data.isPublished == true &&
         get(/databases/$(database)/documents/quizzes/$(incoming().quizId)).data.teacherId == incoming().teacherId;
