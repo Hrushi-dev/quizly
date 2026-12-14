@@ -1,0 +1,335 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVES ====================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'hrushikesh.leader@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isTeacher() {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidJoinCode(code) {
+      return code is string &&
+        code.size() == 6 &&
+        code.matches('^[A-Z0-9]{6}$');
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.email is string &&
+        data.email.size() <= 254 &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 100 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        data.role in ['teacher', 'student'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidQuiz(data) {
+      return data.keys().hasAll([
+          'id', 'teacherId', 'teacherName', 'title', 'description', 'joinCode',
+          'sourceSummary', 'difficulty', 'questionType', 'timeLimitMinutes',
+          'attemptLimit', 'randomizeOrder', 'isPublished', 'questions',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'teacherId', 'teacherName', 'title', 'description', 'joinCode',
+          'sourceSummary', 'difficulty', 'questionType', 'timeLimitMinutes',
+          'attemptLimit', 'randomizeOrder', 'isPublished', 'questions',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.teacherId) &&
+        data.teacherId == request.auth.uid &&
+        data.teacherName is string &&
+        data.teacherName.size() >= 1 &&
+        data.teacherName.size() <= 100 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 180 &&
+        data.description is string &&
+        data.description.size() <= 600 &&
+        isValidJoinCode(data.joinCode) &&
+        data.sourceSummary is string &&
+        data.sourceSummary.size() <= 6000 &&
+        data.difficulty in ['easy', 'medium', 'hard'] &&
+        data.questionType in ['mcq', 'true_false', 'short_answer', 'mixed'] &&
+        data.timeLimitMinutes is number &&
+        data.timeLimitMinutes >= 0 &&
+        data.timeLimitMinutes <= 180 &&
+        data.attemptLimit is number &&
+        data.attemptLimit >= 0 &&
+        data.attemptLimit <= 20 &&
+        data.randomizeOrder is bool &&
+        data.isPublished is bool &&
+        data.questions is list &&
+        data.questions.size() >= 1 &&
+        data.questions.size() <= 30 &&
+        data.questions[0] is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidJoinCodeDoc(data, code) {
+      return data.keys().hasAll(['code', 'quizId', 'teacherId', 'title', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['code', 'quizId', 'teacherId', 'title', 'isActive', 'createdAt', 'updatedAt']) &&
+        isValidJoinCode(data.code) &&
+        data.code == code &&
+        isValidId(data.quizId) &&
+        isValidId(data.teacherId) &&
+        data.teacherId == request.auth.uid &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 180 &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAttempt(data, attemptId) {
+      return data.keys().hasAll([
+          'id', 'quizId', 'quizTitle', 'joinCode', 'teacherId', 'studentId',
+          'studentName', 'studentEmail', 'score', 'totalQuestions', 'percentage',
+          'durationSeconds', 'status', 'answers', 'submittedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'quizId', 'quizTitle', 'joinCode', 'teacherId', 'studentId',
+          'studentName', 'studentEmail', 'score', 'totalQuestions', 'percentage',
+          'durationSeconds', 'status', 'answers', 'submittedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == attemptId &&
+        isValidId(data.quizId) &&
+        data.quizTitle is string &&
+        data.quizTitle.size() >= 1 &&
+        data.quizTitle.size() <= 180 &&
+        isValidJoinCode(data.joinCode) &&
+        isValidId(data.teacherId) &&
+        isValidId(data.studentId) &&
+        data.studentId == request.auth.uid &&
+        data.studentName is string &&
+        data.studentName.size() >= 1 &&
+        data.studentName.size() <= 100 &&
+        data.studentEmail is string &&
+        data.studentEmail.size() <= 254 &&
+        data.score is number &&
+        data.score >= 0 &&
+        data.score <= 30 &&
+        data.totalQuestions is number &&
+        data.totalQuestions >= 1 &&
+        data.totalQuestions <= 30 &&
+        data.score <= data.totalQuestions &&
+        data.percentage is number &&
+        data.percentage >= 0 &&
+        data.percentage <= 100 &&
+        data.durationSeconds is number &&
+        data.durationSeconds >= 0 &&
+        data.durationSeconds <= 86400 &&
+        data.status == 'completed' &&
+        data.answers is list &&
+        data.answers.size() >= 1 &&
+        data.answers.size() <= 30 &&
+        data.answers[0] is map &&
+        data.submittedAt is timestamp;
+    }
+
+    // ==================== /users/{userId} ====================
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().uid == existing().uid &&
+            incoming().email == existing().email &&
+            incoming().role == existing().role &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // ==================== /quizzes/{quizId} ====================
+    match /quizzes/{quizId} {
+      allow get: if isSignedIn() &&
+        isValidId(quizId) &&
+        resource != null && (
+          existing().teacherId == request.auth.uid ||
+          existing().isPublished == true ||
+          isAdmin()
+        );
+
+      allow list: if isSignedIn() && (
+        resource.data.teacherId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isVerified() &&
+        isValidId(quizId) &&
+        isValidQuiz(incoming()) &&
+        incoming().id == quizId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isTeacher() || isAdmin()) &&
+        existsAfter(/databases/$(database)/documents/joinCodes/$(incoming().joinCode));
+
+      allow update: if isVerified() &&
+        isValidId(quizId) &&
+        isValidQuiz(incoming()) && (
+          isAdmin() ||
+          (
+            existing().teacherId == request.auth.uid &&
+            incoming().id == existing().id &&
+            incoming().teacherId == existing().teacherId &&
+            incoming().joinCode == existing().joinCode &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'sourceSummary', 'difficulty',
+              'questionType', 'timeLimitMinutes', 'attemptLimit',
+              'randomizeOrder', 'isPublished', 'questions', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified() &&
+        isValidId(quizId) && (
+          existing().teacherId == request.auth.uid ||
+          isAdmin()
+        );
+    }
+
+    // ==================== /joinCodes/{code} ====================
+    match /joinCodes/{code} {
+      allow get: if isSignedIn() && isValidJoinCode(code);
+
+      allow list: if isSignedIn() && (
+        resource.data.teacherId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isVerified() &&
+        isValidJoinCode(code) &&
+        isValidJoinCodeDoc(incoming(), code) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isTeacher() || isAdmin()) &&
+        existsAfter(/databases/$(database)/documents/quizzes/$(incoming().quizId));
+
+      allow update: if isVerified() &&
+        isValidJoinCode(code) &&
+        isValidJoinCodeDoc(incoming(), code) && (
+          isAdmin() ||
+          (
+            existing().teacherId == request.auth.uid &&
+            incoming().code == existing().code &&
+            incoming().quizId == existing().quizId &&
+            incoming().teacherId == existing().teacherId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'isActive', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerified() &&
+        isValidJoinCode(code) && (
+          existing().teacherId == request.auth.uid ||
+          isAdmin()
+        );
+    }
+
+    // ==================== /attempts/{attemptId} ====================
+    match /attempts/{attemptId} {
+      allow get: if isSignedIn() &&
+        isValidId(attemptId) &&
+        resource != null && (
+          existing().studentId == request.auth.uid ||
+          existing().teacherId == request.auth.uid ||
+          isAdmin()
+        );
+
+      allow list: if isSignedIn() && (
+        resource.data.studentId == request.auth.uid ||
+        resource.data.teacherId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isVerified() &&
+        isValidId(attemptId) &&
+        isValidAttempt(incoming(), attemptId) &&
+        incoming().submittedAt == request.time &&
+        exists(/databases/$(database)/documents/quizzes/$(incoming().quizId)) &&
+        get(/databases/$(database)/documents/quizzes/$(incoming().quizId)).data.isPublished == true &&
+        get(/databases/$(database)/documents/quizzes/$(incoming().quizId)).data.teacherId == incoming().teacherId;
+
+      // Terminal state: completed attempts cannot be modified by clients
+      allow update: if false;
+
+      allow delete: if isVerified() &&
+        isValidId(attemptId) && (
+          existing().teacherId == request.auth.uid ||
+          isAdmin()
+        );
+    }
+  }
+}

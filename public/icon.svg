@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="qz-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E0F12" />
+      <stop offset="100%" stop-color="#1A1216" />
+    </linearGradient>
+    <linearGradient id="qz-crimson" x1="120" y1="120" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF2958" />
+      <stop offset="100%" stop-color="#B0042D" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#qz-bg)" />
+  <rect x="16" y="16" width="480" height="480" rx="102" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="4" />
+  <ellipse cx="256" cy="242" rx="196" ry="74" transform="rotate(-28 256 242)" stroke="url(#qz-crimson)" stroke-width="10" stroke-opacity="0.7" />
+  <circle cx="256" cy="256" r="118" stroke="url(#qz-crimson)" stroke-width="48" />
+  <path d="M242 260 L414 334 L358 358 L350 422 Z" fill="url(#qz-crimson)" />
+  <circle cx="196" cy="154" r="10" fill="#FFFFFF" />
+</svg>
